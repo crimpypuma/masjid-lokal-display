@@ -1,5 +1,8 @@
-import { getMosqueData } from "@/services/MosqueDataService"
+import { getAllPrayerTimes, getMetaData } from "@/services/MosqueDataService"
 
-export async function GET(request: Request) {
-  return Response.json(await getMosqueData())
+export async function GET() {
+  return Response.json({
+    metadata: getMetaData(),
+    prayer_times: getAllPrayerTimes(),
+  })
 }

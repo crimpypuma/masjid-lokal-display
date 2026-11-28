@@ -1,9 +1,10 @@
 import { DailyPrayerTime } from "@/types/DailyPrayerTimeType"
 import moment from "moment"
 
-const blackoutPeriod = process.env.BLACKOUT_PERIOD ?? 13 // defaults to 13 minutes
-
-export function isBlackout(prayerTimes: DailyPrayerTime) {
+export function isBlackout(
+  prayerTimes: DailyPrayerTime,
+  blackoutPeriod: number,
+) {
   const currentTime = moment()
   const congregationTimes = [
     prayerTimes.fajr.congregation_start,

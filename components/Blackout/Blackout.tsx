@@ -7,18 +7,20 @@ import Clock from "../Clock/Clock"
 
 export default function Blackout({
   prayerTimeToday,
+  blackoutPeriod,
 }: {
   prayerTimeToday: DailyPrayerTime
+  blackoutPeriod: number
 }) {
   const [blackout, setBlackout] = useState(false)
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setBlackout(isBlackout(prayerTimeToday))
+      setBlackout(isBlackout(prayerTimeToday, blackoutPeriod))
     }, 10 * 1000)
 
     return () => clearInterval(interval)
-  }, [setBlackout, prayerTimeToday])
+  }, [setBlackout, prayerTimeToday, blackoutPeriod])
 
   return (
     <div className="hidden md:block">

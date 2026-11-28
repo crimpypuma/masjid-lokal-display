@@ -1,3 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+[lang="ar"] {
+  font-family: var(--font-arabic), sans-serif;
+}

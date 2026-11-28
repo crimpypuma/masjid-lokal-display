@@ -1,24 +1,33 @@
 import Calendar from "@/components/Calendar/Calendar"
-import { getAllPrayerTimes, getMetaData } from "@/services/MosqueDataService"
-import { MosqueMetadataType } from "@/types/MosqueDataType"
+import {
+  getAllPrayerTimes,
+  getMetaData,
+  getMosqueToday,
+  getTimetableSource,
+} from "@/services/MosqueDataService"
 import { Metadata } from "next"
 
-export async function generateMetadata(): Promise<Metadata> {
-  const mosqueMetadata: MosqueMetadataType = await getMetaData()
+// Render on every request so that today's row stays highlighted
+export const dynamic = "force-dynamic"
+
+export function generateMetadata(): Metadata {
+  const mosque = getMetaData()
 
   return {
-    title: `${mosqueMetadata.name} Prayer Times | MosqueScreen Project by MosqueOS`,
-    description: `${mosqueMetadata.address} | ${mosqueMetadata.name} | MosqueScreen Project by MosqueOS`,
+    title: "Bönetidstabell",
+    description: `Bönetidstabell för ${mosque.name}, ${mosque.address}`,
   }
 }
 
-export default async function FullYear() {
-  const prayerTimes = await getAllPrayerTimes()
-  const mosqueMetadata: MosqueMetadataType = await getMetaData()
-
+export default function CalendarPage() {
   return (
     <div className="bg-white min-w-full min-h-screen">
-      <Calendar prayerTimes={prayerTimes} metadata={mosqueMetadata} />
+      <Calendar
+        prayerTimes={getAllPrayerTimes()}
+        metadata={getMetaData()}
+        today={getMosqueToday().format("YYYY-MM-DD")}
+        source={getTimetableSource()}
+      />
     </div>
   )
 }

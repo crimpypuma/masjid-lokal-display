@@ -4,10 +4,13 @@ import moment from "moment"
 import { useEffect, useState } from "react"
 
 export default function Clock({ darkMode = false }: { darkMode?: boolean }) {
-  const format = "h:mm A"
-  const [time, setTime] = useState(moment().format(format))
+  const format = "HH:mm"
+  // Filled in by the browser, so the server's clock is never shown
+  const [time, setTime] = useState("")
 
   useEffect(() => {
+    setTime(moment().format(format))
+
     const interval = setInterval(() => {
       setTime(moment().format(format))
     }, 1000)

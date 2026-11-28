@@ -1,63 +1,49 @@
-import { UpcomingPrayerTimes } from "@/types/DailyPrayerTimeType"
-import moment from "moment"
+"use client"
+
+import { useLanguage } from "@/components/Language/LanguageProvider"
+import { formatDate } from "@/components/Language/translations"
+import { DailyPrayerTime } from "@/types/DailyPrayerTimeType"
+
+const PRAYERS = ["fajr", "zuhr", "asr", "maghrib", "isha"] as const
 
 export default function UpcomingPrayerDayTiles({
   times,
 }: {
-  times: UpcomingPrayerTimes
+  times: DailyPrayerTime
 }) {
+  const { language, t, textProps } = useLanguage()
+  const isFriday = new Date(`${times.date}T00:00:00Z`).getUTCDay() === 5
+
   return (
-    <dl
-      className={`grid justify-items-stretch lg:grid-cols-6 text-center gap-0 md:gap-3`}
-    >
+    <dl className="grid justify-items-stretch lg:grid-cols-6 text-center gap-0 md:gap-3">
       <div className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto">
-        <dt className="text-sm lg:text-2xl font-medium">
-          Jama&apos;ah times for
+        <dt {...textProps} className="text-sm lg:text-2xl font-medium">
+          {t.jamaahTimes}
         </dt>
-        <dd className="mt-2 text-xl lg:text-3xl font-bold tracking-tight">
-          {times.display_date}
+        <dd
+          {...textProps}
+          className="mt-2 text-xl lg:text-3xl font-bold tracking-tight"
+        >
+          {formatDate(times.date, language, {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          })}
         </dd>
       </div>
-      <div className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto">
-        <dt className="text-sm lg:text-2xl font-medium">
-          Fajr ({times.display_day_label})
-        </dt>
-        <dd className="mt-2 text-xl lg:text-3xl font-bold tracking-tight">
-          {moment(times.fajr.congregation_start, ["HH:mm"]).format("h:mm")}
-        </dd>
-      </div>
-      <div className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto">
-        <dt className="text-sm lg:text-2xl font-medium">
-          Zuhr ({times.display_day_label})
-        </dt>
-        <dd className="mt-2 text-xl lg:text-3xl font-bold tracking-tight">
-          {moment(times.zuhr.congregation_start, ["HH:mm"]).format("h:mm")}
-        </dd>
-      </div>
-      <div className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto">
-        <dt className="text-sm lg:text-2xl font-medium">
-          Asr ({times.display_day_label})
-        </dt>
-        <dd className="mt-2 text-xl lg:text-3xl font-bold tracking-tight">
-          {moment(times.asr.congregation_start, ["HH:mm"]).format("h:mm")}
-        </dd>
-      </div>
-      <div className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto">
-        <dt className="text-sm lg:text-2xl font-medium">
-          Maghrib ({times.display_day_label})
-        </dt>
-        <dd className="mt-2 text-xl lg:text-3xl font-bold tracking-tight">
-          {moment(times.maghrib.congregation_start, ["HH:mm"]).format("h:mm")}
-        </dd>
-      </div>
-      <div className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto">
-        <dt className="text-sm lg:text-2xl font-medium">
-          Isha ({times.display_day_label})
-        </dt>
-        <dd className="mt-2 text-xl lg:text-3xl font-bold tracking-tight">
-          {moment(times.isha.congregation_start, ["HH:mm"]).format("h:mm")}
-        </dd>
-      </div>
+      {PRAYERS.map((name) => (
+        <div
+          className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto"
+          key={name}
+        >
+          <dt {...textProps} className="text-sm lg:text-2xl font-medium">
+            {name === "zuhr" && isFriday ? t.prayers.jumuah : t.prayers[name]}
+          </dt>
+          <dd className="mt-2 text-xl lg:text-3xl font-bold tracking-tight">
+            {times[name].congregation_start}
+          </dd>
+        </div>
+      ))}
     </dl>
   )
 }

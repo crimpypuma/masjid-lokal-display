@@ -1,17 +1,19 @@
 import "./globals.css"
-import { Inter } from "next/font/google"
+import { Inter, Noto_Sans_Arabic } from "next/font/google"
 
 const inter = Inter({ subsets: ["latin"] })
+// Bundled so that Arabic displays even if the screen's device has no Arabic font
+const arabic = Noto_Sans_Arabic({
+  subsets: ["arabic"],
+  variable: "--font-arabic",
+})
 
 export const metadata = {
   title: {
-    template: "% | MosqueScreen Project by MosqueOS",
-    default: "MosqueScreen Project by MosqueOS",
+    template: "%s | Bergsjöns moské",
+    default: "Bergsjöns moské",
   },
-  description: {
-    template: "% | MosqueScreen Project by MosqueOS",
-    default: "MosqueScreen Project by MosqueOS",
-  },
+  description: "Bönetider för Bergsjöns moské",
 }
 
 export default function RootLayout({
@@ -20,9 +22,9 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="sv">
       <head>
-        <meta httpEquiv="refresh" content="3600" />
+        <meta httpEquiv="refresh" content="300" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="shortcut icon" href="/favicon.ico" />
         <link
@@ -33,7 +35,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#0C5A4B" />
       </head>
       <body
-        className={`${inter.className} bg-mosqueGreen min-w-full min-h-screen`}
+        className={`${inter.className} ${arabic.variable} bg-mosqueGreen min-w-full min-h-screen`}
       >
         {children}
       </body>

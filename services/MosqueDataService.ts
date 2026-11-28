@@ -1,84 +1,103 @@
-import {
-  DailyPrayerTime,
-  UpcomingPrayerTimes,
-} from "@/types/DailyPrayerTimeType"
-import { JummahTimes } from "@/types/JummahTimesType"
-import { MosqueMetadataType, MosqueData } from "@/types/MosqueDataType"
-import { find } from "lodash"
+import mosque from "@/data/mosque.json"
+import { DailyPrayerTime, PrayerTime } from "@/types/DailyPrayerTimeType"
+import { MosqueMetadataType } from "@/types/MosqueDataType"
 import moment from "moment"
 
-const MOSQUE_API_ENDPOINT = process.env.MOSQUE_API_ENDPOINT ?? "https://api.mosque.tech/mosque-data/1q41xb_6stHpSdxYHABYEDpUSszYm7SHq2nj3so9WIx4"
-const DAY_FOR_UPCOMING = parseInt(process.env?.UPCOMING_PRAYER_DAY ?? "3")
+const DAY_FOR_UPCOMING = parseInt(process.env.UPCOMING_PRAYER_DAY ?? "3")
+const MOSQUE_TIMEZONE = process.env.MOSQUE_TIMEZONE ?? "Europe/Stockholm"
+const FRIDAY = 5
 
-export async function getMosqueData(): Promise<MosqueData> {
-  const response = await fetch(MOSQUE_API_ENDPOINT, {
-    next: { revalidate: 30 },
-  })
+const days: Record<string, string[]> = mosque.days
+const delays = mosque.jamaah_minutes_after_adhan
 
-  return response.json()
+// The calendar date at the mosque, whatever time zone the server runs in
+export function getMosqueToday() {
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: MOSQUE_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+
+  return moment(date, "YYYY-MM-DD")
 }
 
-export async function getPrayerTimeForDayMonth(
-  day_of_month: string,
-  month: string,
-): Promise<DailyPrayerTime> {
-  const { prayer_times } = await getMosqueData()
-
-  return (
-    find(prayer_times, {
-      day_of_month,
-      month,
-    }) ?? prayer_times[0]
-  )
+function prayer(start: string, minutesToJamaah: number): PrayerTime {
+  return {
+    start,
+    congregation_start: moment(start, "HH:mm")
+      .add(minutesToJamaah, "minutes")
+      .format("HH:mm"),
+  }
 }
 
-export async function getPrayerTimesForToday(): Promise<DailyPrayerTime> {
-  const date = moment()
+// Returns undefined when the timetable has no entry for the date.
+// Never substitute another day: the times would be wrong.
+export function getPrayerTimesForDate(
+  date: string,
+): DailyPrayerTime | undefined {
+  const times = days[date]
 
-  return getPrayerTimeForDayMonth(date.format("D"), date.format("M"))
+  if (!times) return undefined
+
+  const [fajr, sunrise, zuhr, asr, maghrib, isha] = times
+  const isFriday = moment(date, "YYYY-MM-DD").day() === FRIDAY
+
+  return {
+    date,
+    sunrise_start: sunrise,
+    fajr: prayer(fajr, delays.fajr),
+    // On Fridays the congregation is Jumu'ah, at the time of the Dhuhr adhan
+    zuhr: prayer(zuhr, isFriday ? 0 : delays.zuhr),
+    asr: prayer(asr, delays.asr),
+    maghrib: prayer(maghrib, delays.maghrib),
+    isha: prayer(isha, delays.isha),
+  }
 }
 
-export async function getPrayerTimesForTomorrow(): Promise<DailyPrayerTime> {
-  const date = moment().add(1, "day")
-
-  return getPrayerTimeForDayMonth(date.format("D"), date.format("M"))
+function getDateFromToday(offset: number): string {
+  return getMosqueToday().add(offset, "day").format("YYYY-MM-DD")
 }
 
-export async function getPrayerTimesForUpcomingDays(
-  days: number = DAY_FOR_UPCOMING,
-): Promise<UpcomingPrayerTimes[]> {
-  let data = []
+export function getPrayerTimesForToday() {
+  return getPrayerTimesForDate(getDateFromToday(0))
+}
 
-  for (let index = 1; index <= days; index++) {
-    let times: UpcomingPrayerTimes = {
-      ...(await getPrayerTimeForDayMonth(
-        moment().add(index, "day").format("D"),
-        moment().add(index, "day").format("M"),
-      )),
-      display_date: moment().add(index, "day").format("ddd D MMM"),
-      display_day_label: moment().add(index, "day").format("ddd"),
-    }
+export function getPrayerTimesForTomorrow() {
+  return getPrayerTimesForDate(getDateFromToday(1))
+}
 
-    data.push(times)
+export function getPrayerTimesForUpcomingDays(
+  count: number = DAY_FOR_UPCOMING,
+): DailyPrayerTime[] {
+  const upcoming: DailyPrayerTime[] = []
+
+  for (let offset = 1; offset <= count; offset++) {
+    const times = getPrayerTimesForDate(getDateFromToday(offset))
+
+    if (times) upcoming.push(times)
   }
 
-  return data
+  return upcoming
 }
 
-export async function getAllPrayerTimes(): Promise<DailyPrayerTime[]> {
-  const { prayer_times } = await getMosqueData()
+// Jumu'ah time for today if it is Friday, otherwise for the coming Friday
+export function getNextJumuahTime(): string | undefined {
+  const daysUntilFriday = (FRIDAY - getMosqueToday().day() + 7) % 7
 
-  return prayer_times
+  return getPrayerTimesForDate(getDateFromToday(daysUntilFriday))?.zuhr.start
 }
 
-export async function getJummahTimes(): Promise<JummahTimes> {
-  const { jummah_times } = await getMosqueData()
-
-  return jummah_times
+export function getAllPrayerTimes(): DailyPrayerTime[] {
+  return Object.keys(days)
+    .sort()
+    .map((date) => getPrayerTimesForDate(date) as DailyPrayerTime)
 }
 
-export async function getMetaData(): Promise<MosqueMetadataType> {
-  const { metadata } = await getMosqueData()
+export function getMetaData(): MosqueMetadataType {
+  return mosque.metadata
+}
 
-  return metadata
+export function getTimetableSource(): string {
+  return mosque.timetable_source
 }

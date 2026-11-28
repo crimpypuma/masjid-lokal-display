@@ -2,9 +2,13 @@
 
 import { useEffect, useState } from "react"
 
-const transitionTime = parseInt(process.env.SLIDE_TRANSITION_TIME ?? "7") // defaults to 7 seconds
-
-export default function SlidingBanner({ slides }: { slides: any }) {
+export default function SlidingBanner({
+  slides,
+  transitionTime,
+}: {
+  slides: any
+  transitionTime: number
+}) {
   const [currentSlide, setCurrentSlide] = useState(0)
   useEffect(() => {
     const interval = setInterval(() => {
@@ -12,7 +16,7 @@ export default function SlidingBanner({ slides }: { slides: any }) {
     }, transitionTime * 1000)
 
     return () => clearInterval(interval)
-  }, [currentSlide, slides])
+  }, [currentSlide, slides, transitionTime])
 
   return <>{slides[currentSlide]}</>
 }

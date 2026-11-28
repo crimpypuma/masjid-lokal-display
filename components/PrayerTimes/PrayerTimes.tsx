@@ -1,48 +1,31 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useLanguage } from "@/components/Language/LanguageProvider"
 import { getNextPrayer } from "@/services/PrayerTimeService"
 import { DailyPrayerTime } from "@/types/DailyPrayerTimeType"
-import moment from "moment"
+
+const PRAYERS = ["fajr", "zuhr", "asr", "maghrib", "isha"] as const
 
 export default function PrayerTimes({
   today,
   tomorrow,
 }: {
   today: DailyPrayerTime
-  tomorrow: DailyPrayerTime
+  tomorrow?: DailyPrayerTime
 }) {
-  const PrayerTimesArray = [
-    {
-      label: "Fajr",
-      data: today.fajr,
-      tomorrow: tomorrow.fajr,
-    },
-    {
-      label: "Zuhr",
-      data: today.zuhr,
-      tomorrow: tomorrow.zuhr,
-    },
-    {
-      label: "Asr",
-      data: today.asr,
-      tomorrow: tomorrow.asr,
-    },
-    {
-      label: "Maghrib",
-      data: today.maghrib,
-      tomorrow: tomorrow.maghrib,
-    },
-    {
-      label: "Isha",
-      data: today.isha,
-      tomorrow: tomorrow.isha,
-    },
-  ]
+  const { t, textProps } = useLanguage()
+  const isFriday = new Date(`${today.date}T00:00:00Z`).getUTCDay() === 5
 
-  const [nextPrayerTime, setNextPrayerTime] = useState(getNextPrayer(today))
+  // Set in the browser, which knows the local time
+  const [nextPrayerTime, setNextPrayerTime] = useState({
+    today: false,
+    prayerIndex: -1,
+  })
 
   useEffect(() => {
+    setNextPrayerTime(getNextPrayer(today))
+
     const interval = setInterval(() => {
       setNextPrayerTime(getNextPrayer(today))
     }, 60 * 1000)
@@ -50,74 +33,74 @@ export default function PrayerTimes({
     return () => clearInterval(interval)
   }, [today])
 
+  const underline =
+    "underline decoration-mosqueGreen-highlight underline-offset-8"
+
   return (
-    <table className="text-white mx-auto table-auto border-collapse border-none w-full">
+    <table className="text-white mx-auto table-fixed border-collapse border-none w-full">
       <thead>
         <tr
           className="text-center [&>*]:p-2 md:[&>*]:p-8
           md:[&>*]:border [&>*]:border-mosqueGreen-dark
           [&>th]:border-t-0 [&>th:last-of-type]:border-r-0"
         >
-          <th className="sr-only">Prayer time</th>
-          <th className="md:text-5xl">Begins</th>
-          <th className="md:text-5xl">Jama&apos;ah</th>
-          <th className="md:text-5xl">Tomorrow</th>
+          <th>
+            <span className="sr-only">{t.prayerTime}</span>
+          </th>
+          <th {...textProps} className="md:text-5xl text-center">
+            {t.adhan}
+          </th>
+          <th {...textProps} className="md:text-5xl text-center">
+            {t.jamaah}
+          </th>
+          <th {...textProps} className="md:text-5xl text-center">
+            {t.tomorrow}
+          </th>
         </tr>
       </thead>
       <tbody>
-        {PrayerTimesArray.map((prayer, index) => (
+        {PRAYERS.map((name, index) => (
           <tr
-            key={prayer.label}
+            key={name}
             className="
               text-center
               [&>*]:p-4
               md:[&>*]:p-8
               md:[&>*]:border md:[&>*]:border-b-0 [&>*]:border-mosqueGreen-dark
-              md:[&>th]:w-20
               [&>th]:border-l-0
               [&>td:last-of-type]:border-r-0
               border border-mosqueGreen-dark border-l-0 border-r-0
               last-of-type:border-b-0"
           >
-            <th className="text-left text-xl md:text-5xl md:text-right">
-              {prayer.label}
+            <th
+              {...textProps}
+              className="text-left text-xl md:text-5xl md:text-right"
+            >
+              {name === "zuhr" && isFriday
+                ? t.prayers.jumuah
+                : t.prayers[name]}
             </th>
-            <td className="text-xl md:text-6xl">
-              {moment(prayer.data.start, ["HH:mm"]).format("h:mm")}
-              {prayer.data?.start_secondary ? (
-                <div className="block mt-1 md:mt-2">
-                  {moment(prayer.data.start_secondary, ["HH:mm"]).format(
-                    "h:mm",
-                  )}
-                </div>
-              ) : null}
-            </td>
-            <td className={`font-bold text-xl md:text-6xl`}>
+            <td className="text-xl md:text-6xl">{today[name].start}</td>
+            <td className="font-bold text-xl md:text-6xl">
               <span
                 className={
-                  nextPrayerTime.today === true &&
-                  nextPrayerTime.prayerIndex === index
-                    ? "underline decoration-mosqueGreen-highlight underline-offset-8"
+                  nextPrayerTime.today && nextPrayerTime.prayerIndex === index
+                    ? underline
                     : ""
                 }
               >
-                {moment(prayer.data.congregation_start, ["HH:mm"]).format(
-                  "h:mm",
-                )}
+                {today[name].congregation_start}
               </span>
             </td>
-            <td className={`text-xl md:text-6xl`}>
+            <td className="text-xl md:text-6xl">
               <span
                 className={
-                  nextPrayerTime.today === false &&
-                  nextPrayerTime.prayerIndex === index
-                    ? "underline decoration-mosqueGreen-highlight underline-offset-8"
+                  !nextPrayerTime.today && nextPrayerTime.prayerIndex === index
+                    ? underline
                     : ""
                 }
               >
-                {moment(prayer.tomorrow.congregation_start, ["HH:mm"]).format(
-                  "h:mm",
-                )}
+                {tomorrow ? tomorrow[name].congregation_start : "–"}
               </span>
             </td>
           </tr>

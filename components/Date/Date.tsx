@@ -1,26 +1,33 @@
-"use client";
+"use client"
 
-import moment from "moment-hijri";
-import 'moment/locale/sv';
+import moment from "moment-hijri"
+import { useLanguage } from "@/components/Language/LanguageProvider"
+import { formatDate } from "@/components/Language/translations"
 
-// Set locale to Swedish
-moment.locale('sv');
+// today is the date at the mosque, as YYYY-MM-DD
+export default function DateDisplay({ today }: { today: string }) {
+  const { language, t, textProps } = useLanguage()
 
-// Function to capitalize the first letter of each word
-const capitalizeFirstLetter = (str: string) => {
-  return str.replace(/\b\w/g, (char) => char.toUpperCase());
-};
+  const date = formatDate(today, language, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
 
-export default function Date() {
-  // Format dates
-  const rawEnglishDate = moment().format("dddd D MMMM YYYY");
-  const englishDate = capitalizeFirstLetter(rawEnglishDate);
-  const hijriDate = moment().locale("en").format("iD iMMMM iYYYY");
+  const hijri = moment(today, "YYYY-MM-DD").locale("en")
+  const hijriDate = `${hijri.format("iD")} ${
+    t.hijriMonths[Number(hijri.format("iM")) - 1]
+  } ${hijri.format("iYYYY")}`
 
   return (
     <div className="text-white text-center md:text-left">
-      <p className="font-bold text-2xl md:text-5xl">{englishDate}</p>
-      <p className="mt-3 md:mt-5 text-2xl md:text-4xl">{hijriDate}</p>
+      <p {...textProps} className="font-bold text-2xl md:text-5xl md:text-left">
+        {date.charAt(0).toUpperCase() + date.slice(1)}
+      </p>
+      <p {...textProps} className="mt-3 md:mt-5 text-2xl md:text-4xl md:text-left">
+        {hijriDate}
+      </p>
     </div>
-  );
+  )
 }

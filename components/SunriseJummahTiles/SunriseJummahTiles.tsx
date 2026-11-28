@@ -1,36 +1,36 @@
-import { JummahTimes } from "@/types/JummahTimesType"
-import moment from "moment"
+"use client"
+
+import { useLanguage } from "@/components/Language/LanguageProvider"
 
 export default function SunriseJummahTiles({
   sunrise,
-  jummahTimes = [],
+  jumuah,
 }: {
   sunrise: string
-  jummahTimes: JummahTimes
+  jumuah?: string
 }) {
+  const { t, textProps } = useLanguage()
+
+  const tiles = [{ label: t.prayers.sunrise, time: sunrise }]
+
+  if (jumuah) tiles.push({ label: t.prayers.jumuah, time: jumuah })
+
   return (
     <dl
-      className={`grid justify-items-stretch lg:grid-cols-${
-        jummahTimes.length + 1
+      className={`grid justify-items-stretch ${
+        jumuah ? "lg:grid-cols-2" : "lg:grid-cols-1"
       } text-center gap-0 md:gap-3`}
     >
-      <div className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto">
-        <dt className="text-sm lg:text-2xl font-medium">Sunrise</dt>
-        <dd className="mt-1 text-xl lg:text-5xl font-bold tracking-tight">
-          {moment(sunrise, ["HH:mm"]).format("h:mm")}
-        </dd>
-      </div>
-
-      {jummahTimes.map((jummahTime, index) => (
+      {tiles.map((tile) => (
         <div
           className="bg-mosqueGreen-dark text-white p-4 lg:p-6 lg:col-auto"
-          key={index}
+          key={tile.label}
         >
-          <dt className="text-sm lg:text-2xl font-medium">
-            {jummahTime.label}
+          <dt {...textProps} className="text-sm lg:text-2xl font-medium">
+            {tile.label}
           </dt>
           <dd className="mt-1 text-xl lg:text-5xl font-bold tracking-tight">
-            {moment(jummahTime.time, ["HH:mm"]).format("h:mm")}
+            {tile.time}
           </dd>
         </div>
       ))}

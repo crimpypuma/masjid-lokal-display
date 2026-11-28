@@ -1,4 +1,10 @@
+"use client"
+
+import { useLanguage } from "@/components/Language/LanguageProvider"
+
 export default function Notice() {
+  const { t, textProps } = useLanguage()
+
   return (
     <div className="flex text-white text-center md:text-left">
       <div className="mr-4 flex-shrink-0 self-center">
@@ -20,8 +26,11 @@ export default function Notice() {
         </svg>
       </div>
       <div>
-        <p className="italic text-xl md:text-2xl md:max-w-lg hidden md:block">
-        Se till att din mobiltelefon är på ljudlöst i bönerummet.
+        <p
+          {...textProps}
+          className="italic text-xl md:text-2xl md:max-w-lg hidden md:block"
+        >
+          {t.silencePhone}
         </p>
       </div>
     </div>

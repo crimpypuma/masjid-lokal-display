@@ -1,60 +1,63 @@
 import Blackout from "@/components/Blackout/Blackout"
 import Clock from "@/components/Clock/Clock"
-import Date from "@/components/Date/Date"
+import DateDisplay from "@/components/Date/Date"
+import LanguageProvider from "@/components/Language/LanguageProvider"
+import MissingTimes from "@/components/MissingTimes/MissingTimes"
 import MosqueMetadata from "@/components/MosqueMetadata/MosqueMetadata"
-import NextPrayerDaysTiles from "@/components/UpcomingPrayerDayTiles/UpcomingPrayerDayTiles"
 import Notice from "@/components/Notice/Notice"
-import SunriseJummahTiles from "@/components/SunriseJummahTiles/SunriseJummahTiles"
 import PrayerTimes from "@/components/PrayerTimes/PrayerTimes"
 import ServiceWorker from "@/components/ServiceWorker/ServiceWorker"
 import SlidingBanner from "@/components/SlidingBanner/SlidingBanner"
+import SunriseJummahTiles from "@/components/SunriseJummahTiles/SunriseJummahTiles"
+import UpcomingPrayerDayTiles from "@/components/UpcomingPrayerDayTiles/UpcomingPrayerDayTiles"
 import {
-  getJummahTimes,
   getMetaData,
-  getPrayerTimesForUpcomingDays,
+  getMosqueToday,
+  getNextJumuahTime,
   getPrayerTimesForToday,
   getPrayerTimesForTomorrow,
+  getPrayerTimesForUpcomingDays,
 } from "@/services/MosqueDataService"
-import type {
-  DailyPrayerTime,
-  UpcomingPrayerTimes,
-} from "@/types/DailyPrayerTimeType"
-import type { JummahTimes } from "@/types/JummahTimesType"
-import type { MosqueMetadataType } from "@/types/MosqueDataType"
 import type { Metadata } from "next"
-import UpcomingPrayerDayTiles from "@/components/UpcomingPrayerDayTiles/UpcomingPrayerDayTiles"
 
-export async function generateMetadata(): Promise<Metadata> {
-  const mosqueMetadata: MosqueMetadataType = await getMetaData()
+// Render on every request. A page built ahead of time would keep showing
+// the build day's times.
+export const dynamic = "force-dynamic"
+
+export function generateMetadata(): Metadata {
+  const mosque = getMetaData()
 
   return {
-    title: `${mosqueMetadata.name} Prayer Times | MosqueScreen Project by MosqueOS`,
-    description: `${mosqueMetadata.address} | ${mosqueMetadata.name} | MosqueScreen Project by MosqueOS`,
+    title: `${mosque.name} – Bönetider`,
+    description: `Bönetider för ${mosque.name}, ${mosque.address}`,
   }
 }
 
-export default async function Home() {
-  const today: DailyPrayerTime = await getPrayerTimesForToday()
-  const tomorrow: DailyPrayerTime = await getPrayerTimesForTomorrow()
-  const jummahTimes: JummahTimes = await getJummahTimes()
-  const mosqueMetadata: MosqueMetadataType = await getMetaData()
-  const upcomingPrayerDays: UpcomingPrayerTimes[] =
-    await getPrayerTimesForUpcomingDays()
+export default function Home() {
+  // Read here, on the server, and passed to the browser components
+  const blackoutPeriod = parseInt(process.env.BLACKOUT_PERIOD ?? "13") // minutes
+  const slideTime = parseInt(process.env.SLIDE_TRANSITION_TIME ?? "7") // seconds
+  const languageTime = parseInt(process.env.LANGUAGE_ROTATION_TIME ?? "15") // seconds
 
-  let slides = [
-    <SunriseJummahTiles
-      sunrise={today.sunrise_start}
-      jummahTimes={jummahTimes}
-      key={"sunrise_jummah_times"}
-    />,
-  ]
+  const today = getPrayerTimesForToday()
+  const tomorrow = getPrayerTimesForTomorrow()
+  const mosqueMetadata = getMetaData()
 
-  upcomingPrayerDays.forEach((times) => {
-    slides.push(<UpcomingPrayerDayTiles times={times} />)
-  })
+  const slides = today
+    ? [
+        <SunriseJummahTiles
+          sunrise={today.sunrise_start}
+          jumuah={getNextJumuahTime()}
+          key="sunrise_jumuah"
+        />,
+        ...getPrayerTimesForUpcomingDays().map((times) => (
+          <UpcomingPrayerDayTiles times={times} key={times.date} />
+        )),
+      ]
+    : []
 
   return (
-    <>
+    <LanguageProvider rotationTime={languageTime}>
       <main className="md:p-5">
         <div className="md:grid md:grid-cols-8">
           <div className="md:col-span-3">
@@ -62,7 +65,7 @@ export default async function Home() {
               <Clock />
             </div>
             <div className="p-4 md:p-6">
-              <Date />
+              <DateDisplay today={getMosqueToday().format("YYYY-MM-DD")} />
             </div>
             <div className="p-4 md:p-6">
               <MosqueMetadata metadata={mosqueMetadata} />
@@ -72,15 +75,23 @@ export default async function Home() {
             </div>
           </div>
           <div className="p-4 md:p-6 md:col-span-5">
-            <PrayerTimes today={today} tomorrow={tomorrow} />
+            {today ? (
+              <PrayerTimes today={today} tomorrow={tomorrow} />
+            ) : (
+              <MissingTimes />
+            )}
           </div>
         </div>
-        <div className="p-4 md:p-6">
-          <SlidingBanner slides={slides} />
-        </div>
+        {slides.length > 0 ? (
+          <div className="p-4 md:p-6">
+            <SlidingBanner slides={slides} transitionTime={slideTime} />
+          </div>
+        ) : null}
         <ServiceWorker />
       </main>
-      <Blackout prayerTimeToday={today} />
-    </>
+      {today ? (
+        <Blackout prayerTimeToday={today} blackoutPeriod={blackoutPeriod} />
+      ) : null}
+    </LanguageProvider>
   )
 }
